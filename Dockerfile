@@ -28,7 +28,7 @@ COPY testdata ./testdata
 RUN cargo build --locked --release --bin treetop-server
 
 # Runtime stage
-FROM alpine:3.24
+FROM alpine:3.25
 
 LABEL org.opencontainers.image.source="https://github.com/treetop-policy-engine/treetop-rest"
 
