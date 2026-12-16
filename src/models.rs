@@ -27,6 +27,16 @@ impl Endpoint {
         Endpoint { url }
     }
 
+    /// Keep the original URL private to the fetcher. Source metadata can be
+    /// returned to clients and written to logs.
+    pub(crate) fn into_metadata(mut self) -> Self {
+        let _ = self.url.set_username("");
+        let _ = self.url.set_password(None);
+        self.url.set_query(None);
+        self.url.set_fragment(None);
+        self
+    }
+
     /// Get the endpoint URL as a string slice
     pub fn as_str(&self) -> &str {
         self.url.as_str()
@@ -735,6 +745,16 @@ mod tests {
     fn test_endpoint_from_str_invalid() {
         let result = Endpoint::from_str("not a valid url");
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn endpoint_metadata_omits_credentials_and_query() {
+        let endpoint: Endpoint = "https://user:secret@example.com/policy?token=private#fragment"
+            .parse()
+            .unwrap();
+        let public = endpoint.clone().into_metadata();
+        assert_eq!(public.as_str(), "https://example.com/policy");
+        assert!(endpoint.as_str().contains("?token=private"));
     }
 
     #[test]

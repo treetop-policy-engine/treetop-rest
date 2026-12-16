@@ -68,7 +68,9 @@ The server supports the following environment variables:
 - `TREETOP_MAX_CONTEXT_KEYS`: Maximum number of top-level request context keys (default: `64`).
 - `TREETOP_MAX_BATCH_SIZE`: Maximum number of authorization checks accepted in one request (default: `1024`).
 - `TREETOP_MAX_REQUEST_SIZE`: Maximum request body size in bytes (default: `10485760` = 10 MB), including bundle
-  uploads even when the compressed-bundle limit is higher.
+  uploads even when the compressed-bundle limit is higher. The same cap applies separately to each remote policy,
+  label and schema response. Serve complete UTF-8 files with HTTP 200 within 60 seconds. Remote bundles use their
+  separate archive limits. Source metadata omits URL credentials, query strings and fragments.
 
 ### Admission controls
 

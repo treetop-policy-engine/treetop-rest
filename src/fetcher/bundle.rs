@@ -89,12 +89,8 @@ impl BundleFetcher {
         }
         tokio::spawn(async move {
             loop {
-                if let Err(error) = self.check_and_update().await {
-                    error!(
-                        message = "bundle fetch loop error",
-                        url = self.url.as_str(),
-                        error = %error
-                    );
+                if self.check_and_update().await.is_err() {
+                    error!("bundle refresh failed");
                 }
                 tokio::time::sleep(Duration::from_secs(u64::from(self.refresh_secs))).await;
             }
@@ -102,7 +98,10 @@ impl BundleFetcher {
     }
 
     pub(crate) async fn check_and_update(&mut self) -> Result<(), Box<dyn Error>> {
-        let mut request = self.client.get(self.url.as_str());
+        let mut request = self
+            .client
+            .get(self.url.as_str())
+            .timeout(Duration::from_secs(60));
         if let Some(etag) = &self.etag {
             request = request.header(header::IF_NONE_MATCH, etag);
         }
@@ -113,17 +112,14 @@ impl BundleFetcher {
             metrics::record_bundle_failure(BundleFailureReason::Fetch);
         })?;
         if response.status() == StatusCode::NOT_MODIFIED {
-            debug!(message = "bundle not modified", url = self.url.as_str());
+            debug!(message = "bundle not modified");
             return Ok(());
         }
-        if !response.status().is_success() {
+        if response.status() != StatusCode::OK {
             metrics::record_bundle_failure(BundleFailureReason::Fetch);
-            return Err(io::Error::other(format!(
-                "GET {} returned HTTP {}",
-                self.url.as_str(),
-                response.status()
-            ))
-            .into());
+            return Err(
+                io::Error::other(format!("GET returned HTTP {}", response.status())).into(),
+            );
         }
         let content_length = response.content_length();
         if content_length.is_some_and(|length| length > self.limits.max_compressed_bytes() as u64) {
@@ -167,7 +163,7 @@ impl BundleFetcher {
             // otherwise every refresh could redownload the same archive.
             self.etag = response_etag;
             self.last_modified = response_last_modified;
-            debug!(message = "bundle body unchanged", url = self.url.as_str());
+            debug!(message = "bundle body unchanged");
             return Ok(());
         }
 

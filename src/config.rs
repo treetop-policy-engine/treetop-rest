@@ -206,7 +206,7 @@ pub struct Config {
     #[clap(long, env = "TREETOP_MAX_BATCH_SIZE", default_value = "1024")]
     pub max_batch_size: usize,
 
-    /// Maximum request body size in bytes (default: 10485760 = 10 MB)
+    /// Maximum request body and individual remote policy, label or schema size in bytes
     #[clap(long, default_value = "10485760", env = "TREETOP_MAX_REQUEST_SIZE")]
     pub max_request_size: usize,
 
