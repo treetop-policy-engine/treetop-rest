@@ -1,5 +1,13 @@
 # Migration guide
 
+## REST 0.4.0 with Bundle 0.5.0 and Core 0.4.1
+
+Build archives again with Bundle CLI 0.5.0 or Bundle Action v5, then sign the
+new output before deploying REST 0.4.0. The verifier rejects earlier generator
+versions even with format 2 manifests. Keep the same source manifests, label
+targets and Cedar 4.15.0 policies. The HTTP request and decision shapes are
+unchanged.
+
 ## REST 0.3.0 with Core and Bundle 0.4.0
 
 Rebuild and re-sign policy archives with Bundle CLI 0.4.0 before deploying

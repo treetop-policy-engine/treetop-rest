@@ -1,5 +1,5 @@
 # Builder stage
-FROM rust:1.100.0-alpine3.24 AS builder
+FROM rust:1.100.1-alpine3.25 AS builder
 WORKDIR /usr/src/treetop-rest
 
 # Accept build args for git info
@@ -28,7 +28,7 @@ COPY testdata ./testdata
 RUN cargo build --locked --release --bin treetop-server
 
 # Runtime stage
-FROM alpine:3.24
+FROM alpine:3.25
 
 LABEL org.opencontainers.image.source="https://github.com/treetop-policy-engine/treetop-rest"
 

@@ -569,15 +569,18 @@ mod tests {
         assert!(!open.enabled());
 
         let acl = AdmissionConfig::parse(Some("10.0.0.0/8"), None, None).unwrap();
+        assert!(acl.enabled());
         assert!(acl.has_acl());
         assert!(acl.access_tokens.is_empty());
 
         let token = AdmissionConfig::parse(None, Some("one"), None).unwrap();
+        assert!(token.enabled());
         assert!(!token.has_acl());
         assert!(token.access_tokens.matches("one"));
 
         let both =
             AdmissionConfig::parse(Some("2001:db8::/32"), Some("one,two"), Some("::1")).unwrap();
+        assert!(both.enabled());
         assert!(both.has_acl());
         assert_eq!(both.access_tokens.len(), 2);
         assert_eq!(both.trusted_proxies.len(), 1);
