@@ -309,7 +309,9 @@ Consumers comparing versions must include all four fields. All four fields are r
 `label_set` may be explicitly null. Legacy omitted metadata is rejected by current SDKs.
 
 Malformed principal/action/resource identities and IP attributes cause HTTP 400 during deserialization,
-rejecting the entire batch before evaluation. Evaluation-time failures still use failed per-item results.
+rejecting the entire batch before evaluation. Evaluation-time failures use failed per-item results.
+This includes any allow with a policy evaluation error. Check each item's status before reading its decision.
+Only a successful item with an Allow decision authorizes access.
 
 ### GET /api/v1/version
 
@@ -317,7 +319,7 @@ rejecting the entire batch before evaluation. Evaluation-time failures still use
 - Response shape:
   - `version`: server version string.
   - `core`: `{ version, cedar }` identifying treetop-core and Cedar versions.
-  - `policies`: `{ hash, loaded_at }` identifying the currently loaded policy set.
+  - `policies`: `{ hash, loaded_at, label_set, generation }` identifying the currently loaded policy set.
      The hash is a SHA-256 of the policy content, and `loaded_at` is an RFC 3339
      timestamp of when the policies were loaded.
   - `schema` (optional): `{ hash, loaded_at }` identifying the currently loaded schema.
@@ -326,14 +328,16 @@ Example response:
 
 ```json
 {
-  "version": "0.3.0",
+  "version": "0.5.0",
   "core": {
-    "version": "0.4.0",
+    "version": "0.5.0",
     "cedar": "4.15.0"
   },
   "policies": {
     "hash": "c82d116854d77bf689c3d15e167764876dffe869c970bc08ab7c5dacd7726219",
-    "loaded_at": "2025-12-19T00:14:38.577289000Z"
+    "loaded_at": "2025-12-19T00:14:38.577289000Z",
+    "label_set": null,
+    "generation": 1
   }
 }
 ```
@@ -478,7 +482,7 @@ break the bundle's atomic policy/schema/label state.
 
 - Purpose: verify and atomically replace the complete policy, schema, and label state from a Treetop `.tar.gz` bundle.
 - Creation: use the
-  [`treetop-bundle` CLI](https://github.com/treetop-policy-engine/treetop-bundle/blob/v0.4.0/README.md#commands) to validate,
+  [`treetop-bundle` CLI](https://github.com/treetop-policy-engine/treetop-bundle/blob/v0.6.0/README.md#commands) to validate,
   build, and optionally sign compatible archives:
 
   ```bash
@@ -491,7 +495,7 @@ break the bundle's atomic policy/schema/label state.
   `treetop-bundle`, and never upload or configure them in Treetop REST. The REST service loads only trusted Ed25519 SPKI
   public keys for verification. `treetop-bundle` 0.0.6 supports password-encrypted PKCS#8 private keys through
   `--signing-key-password-file` or `TREETOP_BUNDLE_SIGNING_KEY_PASSWORD`; see its
-  [signing-key documentation](https://github.com/treetop-policy-engine/treetop-bundle/blob/v0.4.0/README.md#signing-keys).
+  [signing-key documentation](https://github.com/treetop-policy-engine/treetop-bundle/blob/v0.6.0/README.md#signing-keys).
   REST does not enable encrypted-private-key loading because it never handles private keys; this does not affect its
   ability to verify bundles produced with encrypted signing keys.
 

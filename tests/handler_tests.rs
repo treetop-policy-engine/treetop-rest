@@ -1477,3 +1477,58 @@ async fn schema_load_time_preserves_rfc3339_precision_and_utc_offsets() {
         "2026-01-02T03:04:05.123456789+00:00"
     );
 }
+
+#[actix_web::test]
+async fn incomplete_allow_fails_only_the_affected_item() {
+    let mut store = PolicyStore::new().unwrap();
+    store
+        .set_dsl(
+            "permit(principal, action, resource);
+             forbid(principal, action, resource) when { context.restricted };",
+            None,
+            None,
+        )
+        .unwrap();
+    let app = test::init_service(
+        App::new()
+            .app_data(web::Data::new(Arc::new(RwLock::new(store))))
+            .app_data(web::Data::new(create_test_parallel_config()))
+            .route("/api/v1/authorize", web::post().to(handlers::authorize)),
+    )
+    .await;
+    let request = Request {
+        principal: Principal::User(User::from_str("alice").unwrap()),
+        action: Action::from_str("view").unwrap(),
+        resource: Resource::new("Photo", "one").unwrap(),
+    };
+    let batch = AuthorizeRequest {
+        requests: vec![
+            AuthRequest::with_id("missing", request.clone()),
+            AuthRequest::with_id("complete", request).with_context(HashMap::from([(
+                "restricted".to_owned(),
+                AttrValue::Bool(false),
+            )])),
+        ],
+    };
+    for detail in ["brief", "full"] {
+        let req = test::TestRequest::post()
+            .uri(&format!("/api/v1/authorize?detail={detail}"))
+            .set_json(&batch)
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), StatusCode::OK);
+        let body: serde_json::Value = test::read_body_json(resp).await;
+        assert_eq!(body["failed"], 1);
+        assert_eq!(body["successful"], 1);
+        let failed = &body["results"][0];
+        assert_eq!(failed["id"], "missing");
+        assert_eq!(failed["status"], "failed");
+        assert!(failed.get("result").is_none());
+        assert!(!failed["error"].as_str().unwrap().contains("restricted"));
+        let complete = &body["results"][1];
+        assert_eq!(complete["id"], "complete");
+        assert_eq!(complete["status"], "success");
+        assert_eq!(complete["result"]["decision"], "Allow");
+        assert_eq!(complete["result"]["version"], body["version"]);
+    }
+}
