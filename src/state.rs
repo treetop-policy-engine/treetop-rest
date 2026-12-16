@@ -107,6 +107,7 @@ impl<T: MetadataParser> Metadata<T> {
         source: Option<Endpoint>,
         refresh_frequency: Option<u32>,
     ) -> Result<Self, ServiceError> {
+        let source = source.map(Endpoint::into_metadata);
         if content.is_empty() && source.is_none() && refresh_frequency.is_none() {
             return Ok(Metadata {
                 timestamp: Timestamp::now(),
@@ -389,6 +390,7 @@ impl PolicyStore {
         source: Endpoint,
         refresh_frequency: u32,
     ) {
+        let source = source.into_metadata();
         match kind {
             RemoteSourceKind::Policies => {
                 self.policies.source = Some(source.clone());
@@ -714,6 +716,7 @@ impl PolicyStore {
             schema_validation_mode,
             validated.schema_json().is_some(),
         )?;
+        let source = source.map(Endpoint::into_metadata);
         let engine = Arc::new(match engine_mode {
             BundleEngineMode::Monolithic => validated.prepare_engine()?,
             BundleEngineMode::BundleModules => validated.prepare_engine_with_policy_stores()?,

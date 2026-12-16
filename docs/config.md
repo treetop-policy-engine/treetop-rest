@@ -52,11 +52,13 @@ The server uses **command-line flags** and **environment variables**. There is *
 | _(none)_ | `TREETOP_CLIENT_ALLOWLIST` | open | Allowed client IPv4/IPv6 addresses and CIDRs. Blank or `*` is open. |
 | _(none)_ | `TREETOP_ACCESS_TOKENS` | disabled | Comma-separated opaque Bearer tokens. |
 | _(none)_ | `TREETOP_TRUSTED_PROXIES` | _(none)_ | Proxy IPv4/IPv6 addresses and CIDRs trusted to append `X-Forwarded-For`. |
-| `--max-request-size` | `TREETOP_MAX_REQUEST_SIZE` | `10485760` | Maximum request body size in bytes. |
+| `--max-request-size` | `TREETOP_MAX_REQUEST_SIZE` | `10485760` | Maximum request body and individual remote policy, label or schema size in bytes. |
 | `--version` | _(none)_ | `false` | Print version information and exit. |
 
 #### Notes
 
+- Remote sources must return HTTP 200 for a complete download within 60 seconds. Independent components must be
+  UTF-8 and fit within `--max-request-size` each. Source metadata omits credentials, query strings and fragments.
 - If `--policy-url` or `--labels-url` is provided, the server polls every 60 seconds unless the corresponding refresh
 value is set.
 - If `--schema-url` is provided, the server polls every 60 seconds unless `--schema-refresh` is set.

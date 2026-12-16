@@ -36,13 +36,18 @@ impl Fetchable for SchemaFetchAdapter {
 }
 
 impl SchemaFetchAdapter {
-    /// Spawn the background loop
+    /// Spawn the background loop with the default 10 MiB response limit.
     pub fn spawn(self, url: Endpoint, refresh_secs: u64) {
+        self.spawn_with_limit(url, refresh_secs, 10 * 1024 * 1024);
+    }
+
+    /// Limit the complete remote component to max_bytes before validation.
+    pub fn spawn_with_limit(self, url: Endpoint, refresh_secs: u64, max_bytes: usize) {
         let adapter = self;
         {
             let mut s = adapter.store.write().unwrap();
             s.configure_remote_source(RemoteSourceKind::Schema, url.clone(), refresh_secs as u32);
         }
-        GenericFetcher::new(adapter, url.to_string(), refresh_secs).spawn();
+        GenericFetcher::new(adapter, url.to_string(), refresh_secs, max_bytes).spawn();
     }
 }

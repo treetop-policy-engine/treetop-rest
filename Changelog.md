@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Commit remote cache validators only after accepting a complete response.
+  Omit user information, query and fragment from source metadata and avoid
+  logging remote URLs and raw fetch errors. Rotate exposed credentials.
+- **Breaking change.** Serve complete HTTP 200 downloads within 60 seconds.
+  Each independent policy, schema or label file must be UTF-8 and fit within
+  `TREETOP_MAX_REQUEST_SIZE` (10 MiB by default). Adjust the cap if needed.
+  Bundles keep their own size limits.
+- Refresh the Actix Brotli dependency to 9.1.6 in both lockfiles.
+
 ## [0.4.0] - 2026-12-16
 
 ### Breaking changes

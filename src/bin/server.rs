@@ -101,17 +101,21 @@ async fn main() -> std::io::Result<()> {
 
     if let Some(url) = config.policy_url.clone() {
         let freq = config.update_frequency.unwrap_or(60) as u64;
-        PolicyFetchAdapter::new(store.clone()).spawn(url, freq);
+        PolicyFetchAdapter::new(store.clone()).spawn_with_limit(url, freq, config.max_request_size);
     }
 
     if let Some(hurl) = config.labels_url.clone() {
         let freq = config.labels_refresh.unwrap_or(60) as u64;
-        LabelFetchAdapter::new(store.clone()).spawn(hurl, freq);
+        LabelFetchAdapter::new(store.clone()).spawn_with_limit(hurl, freq, config.max_request_size);
     }
 
     if let Some(surl) = config.schema_url.clone() {
         let freq = config.schema_refresh.unwrap_or(60) as u64;
-        SchemaFetchAdapter::new(store.clone()).spawn(surl, freq);
+        SchemaFetchAdapter::new(store.clone()).spawn_with_limit(
+            surl,
+            freq,
+            config.max_request_size,
+        );
     }
 
     if let Some(bundle_url) = config.bundle_url.clone() {

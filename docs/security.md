@@ -117,8 +117,13 @@ later failures retain the last-known-good state and do not make the instance unr
 and logs because readiness alone does not detect stale content.
 
 Independent policy, label, and schema responses are not signed by Treetop REST. Protect their integrity with HTTPS,
-origin access controls, and deployment-level change controls. Bundle size limits do not bound these independent remote
-responses, so their origins should also enforce appropriate response-size limits.
+origin access controls, and deployment-level change controls. Each independent file must be valid UTF-8 and fit
+within `TREETOP_MAX_REQUEST_SIZE`. Remote bundles retain separate archive limits. Return an HTTP 200 response with
+the complete representation within 60 seconds. Only a successfully applied representation establishes conditional
+GET validators. Failed updates are retried against the previous validators.
+
+Source metadata omits URL credentials, query strings and fragments. Paths remain visible. Keep secrets out of paths
+and rotate credentials previously exposed in logs or metadata.
 
 Use `TREETOP_SCHEMA_VALIDATION_MODE=strict` when every policy state must have a compatible schema. Permissive mode can
 continue with schema-free or schema-incompatible fallback behavior where documented.

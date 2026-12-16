@@ -1,5 +1,14 @@
 # Migration guide
 
+## Remote refresh requirements
+
+Provide complete HTTP 200 responses within 60 seconds. Return HTTP 304 only
+for unchanged conditional requests. Check each UTF-8 policy, label and schema
+file against `TREETOP_MAX_REQUEST_SIZE` before upgrading. A larger cap also
+permits larger incoming requests. Remote bundles have separate archive limits.
+Read original URLs from configuration. Source metadata no longer includes URL
+credentials, query or fragment. Rotate any previously exposed credentials.
+
 ## REST 0.4.0 with Bundle 0.5.0 and Core 0.4.1
 
 Build archives again with Bundle CLI 0.5.0 or Bundle Action v5, then sign the

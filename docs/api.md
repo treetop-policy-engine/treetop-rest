@@ -5,6 +5,9 @@ policy management and evaluation.
 
 See the [security guide](security.md) for deployment trust boundaries and production hardening.
 
+Source URLs in response metadata omit user information, query strings and fragments. Use server configuration
+to retrieve the original fetch location.
+
 ## Base URL and formats
 
 - Default base URL: `http://localhost:9999`
