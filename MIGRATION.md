@@ -1,5 +1,28 @@
 # Migration guide
 
+## REST 0.5.0 with Bundle 0.6.0 and Core 0.5.0
+
+Rebuild format 2 archives using Bundle CLI 0.6.0 with Cedar 4.15.0. Re-sign
+the resulting archives before upgrading. Keep old archives for rollback.
+The server checks exact generator versions.
+
+Both brief and full responses now report a failed item if Cedar would allow
+despite a policy evaluation error. Require a successful item and an Allow
+decision. Supply required data and explicitly guard optional reads with
+`has` according to your policy's intended behavior.
+
+For example, when hosts can be authorized by either a name label or an IP
+range, guard each optional attribute before reading it. An absent label then
+makes that permit inapplicable and the IP permit can still be evaluated.
+
+```cedar
+permit(principal, action == Action::"create_host", resource is Host)
+when { resource has nameLabels && resource.nameLabels.contains("in_domain") };
+```
+
+For a required approval, deny on absence. Do not make a mandatory restriction
+optional just to avoid an evaluation error.
+
 ## Remote refresh requirements
 
 Provide complete HTTP 200 responses within 60 seconds. Return HTTP 304 only

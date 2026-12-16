@@ -21,7 +21,7 @@ permit (
     action == Action::"create_host",
     resource is Host
 )
-when { resource.nameLabels.contains("in_domain") };
+when { resource has nameLabels && resource.nameLabels.contains("in_domain") };
 
 permit (
     principal == User::"bob",
@@ -30,6 +30,7 @@ permit (
 )
 when
 {
+    resource has nameLabels &&
     resource.nameLabels.contains("valid_webserver_name") &&
     resource.nameLabels.contains("in_domain")
 };
@@ -39,7 +40,7 @@ permit (
     action == Action::"create_host",
     resource is Host
 )
-when { resource.ip.isInRange(ip("10.0.0.0/24")) };
+when { resource has ip && resource.ip.isInRange(ip("10.0.0.0/24")) };
 
 permit (
     principal == User::"alice",

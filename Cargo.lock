@@ -3820,9 +3820,9 @@ dependencies = [
 
 [[package]]
 name = "treetop-bundle"
-version = "0.5.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d45f4efe373ee361e1261eb1e252aeec02e3d5f30e900cfbb4c28ee5677b4d69"
+checksum = "23655371a30887bc5ca5bfd18daa71dfa4cdc5d390b8afdea3f02a252226418c"
 dependencies = [
  "base64",
  "cedar-policy",
@@ -3841,9 +3841,9 @@ dependencies = [
 
 [[package]]
 name = "treetop-core"
-version = "0.4.1"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "54e537e5ee0266399079fa999bcf40bd4a6bbcd5959086d1453e6388a55adfb1"
+checksum = "45bf42161ea87570c799f25995f3edb613fdcddff2c30d3f6c32ddda1258f0bd"
 dependencies = [
  "arc-swap",
  "cedar-policy",

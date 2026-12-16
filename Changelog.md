@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- Core 0.5.0 returns an error for incomplete allows. Both authorization
+  formats report a failed item. Never grant access for a failed item.
+- **Breaking change.** Rebuild and re-sign format 2 archives using Bundle
+  CLI 0.6.0. Update policies and inputs to handle missing data explicitly.
 - Commit remote cache validators only after accepting a complete response.
   Omit user information, query and fragment from source metadata and avoid
   logging remote URLs and raw fetch errors. Rotate exposed credentials.

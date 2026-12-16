@@ -18,6 +18,13 @@ Tagged server images are published at
 `ghcr.io/treetop-policy-engine/treetop-rest:<version>`. Personal GHCR and Docker Hub namespaces
 are no longer updated.
 
+## Security upgrade
+
+Rebuild format 2 archives using Bundle CLI 0.6.0, then re-sign before upgrading.
+Core 0.5.0 rejects authorization when Cedar would allow despite a policy
+evaluation error. Treat a failed batch item as a refusal to authorize, even on
+HTTP 200. See the [migration guide](MIGRATION.md).
+
 ## Server startup
 
 The server supports the following environment variables:
