@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
 ### Breaking changes
 
 - Require archives built by Bundle CLI 0.5.0 with Core 0.4.1 and Cedar
