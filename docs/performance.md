@@ -130,12 +130,24 @@ cargo bench --bench middleware_ip_peer_addr_callgrind
 cargo bench --bench middleware_ip_allowlist_parse_callgrind
 cargo bench --bench middleware_ip_allowlist_hit_callgrind
 cargo bench --bench middleware_ip_allowlist_miss_callgrind
+cargo bench --bench middleware_access_disabled_callgrind
 cargo bench --bench middleware_access_protected_path_callgrind
 ```
 
 Gungraun compares against the prior local result for the same target. Run it once before and once after a change without
 removing `target/gungraun` between runs. Compare absolute instruction counts between the no-op and production-metrics
 targets only when both were built from the same commit with the same toolchain.
+
+### Disabled access-control benchmark
+
+Server startup calls `AdmissionConfig::enabled()` once on a borrowed configuration.
+The benchmark prepares the default configuration outside the measurement and returns
+the boolean to Gungraun. Compare this target only with other runs using the borrowed
+fixture. In [PR #125](https://github.com/treetop-policy-engine/treetop-rest/pull/125),
+the old fixture returned the entire configuration by value. The x86-64 wrappers took
+11 and 12 instructions with identical predicate logic. The extra instruction returned
+the address of the output buffer. The lower count after removing the copy establishes
+a new baseline and does not indicate a server speedup.
 
 ## Reproduce the characterization
 

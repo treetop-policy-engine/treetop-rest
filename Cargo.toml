@@ -40,8 +40,8 @@ tracing-subscriber = { version = "0.3.24", features = [
     "serde",
     "serde_json",
 ] }
-treetop-core = { version = "=0.4.0", features = ["observability"] }
-treetop-bundle = { version = "=0.4.0", default-features = false }
+treetop-core = { version = "=0.4.1", features = ["observability"] }
+treetop-bundle = { version = "=0.5.0", default-features = false }
 prometheus-client = { version = "0.26.0", features = ["prometheus_protobuf", "protobuf-protox"] }
 url = { version = "2.5.9", features = ["serde"] }
 utoipa = { version = "6.0.0", features = ["actix_extras", "yaml"] }
@@ -59,7 +59,7 @@ ed25519-dalek = { version = "3.0.0", features = ["pem", "pkcs8"] }
 rstest = "0.29.1"
 tempfile = "3.27.0"
 gungraun = "0.20.1"
-treetop-core = { version = "=0.4.0", features = ["bench-internal"] }
+treetop-core = { version = "=0.4.1", features = ["bench-internal"] }
 
 [build-dependencies]
 cargo_metadata = "0.23.1"

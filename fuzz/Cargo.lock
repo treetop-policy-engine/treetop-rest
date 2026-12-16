@@ -1788,9 +1788,9 @@ dependencies = [
 
 [[package]]
 name = "jobserver"
-version = "0.1.35"
+version = "0.1.36"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
@@ -3633,9 +3633,9 @@ dependencies = [
 
 [[package]]
 name = "treetop-bundle"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a915128826bbe374d7e780e94c4fc42d67d533c6e495620d584417b5bfe0de8f"
+checksum = "d45f4efe373ee361e1261eb1e252aeec02e3d5f30e900cfbb4c28ee5677b4d69"
 dependencies = [
  "base64",
  "cedar-policy",
@@ -3654,9 +3654,9 @@ dependencies = [
 
 [[package]]
 name = "treetop-core"
-version = "0.4.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a40b21e65107d61db35a4a20b9e67cb6f55e3fccc618fea1ffeeadceaf9a8a80"
+checksum = "54e537e5ee0266399079fa999bcf40bd4a6bbcd5959086d1453e6388a55adfb1"
 dependencies = [
  "arc-swap",
  "cedar-policy",

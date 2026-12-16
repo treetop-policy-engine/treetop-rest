@@ -7,11 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Require archives built by Bundle CLI 0.5.0 with Core 0.4.1 and Cedar
+  4.15.0. Rebuild and re-sign archives before upgrading the server.
+
 ### Changed
 
 - Refresh Actix Web, Tokio, Jiff, Serde, tracing, build and test tooling,
   and both server and fuzz lockfiles. Update the pinned Actions and use
   Rust 1.100.1 and Alpine 3.25 for the container build.
+- Measure the disabled access-control check on a borrowed configuration.
+  The new instruction baseline excludes copying the benchmark fixture.
 
 ## [0.3.0] - 2026-11-25
 
