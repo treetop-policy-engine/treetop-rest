@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Refresh Actix Web, Tokio, Jiff, Serde, tracing, build and test tooling,
+  and both server and fuzz lockfiles. Update the pinned Actions and use
+  Rust 1.100.1 and Alpine 3.25 for the container build.
+
 ## [0.3.0] - 2026-11-25
 
 ### Breaking changes

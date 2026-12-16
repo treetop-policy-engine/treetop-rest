@@ -10,8 +10,8 @@ build = "build.rs"
 autobenches = false
 
 [dependencies]
-actix-service = "2.0.3"
-actix-web = { version = "4.20.0", default-features = false, features = [
+actix-service = "2.1.0"
+actix-web = { version = "4.23.1", default-features = false, features = [
     "macros",
     "compress-brotli",
     "compress-gzip",
@@ -20,21 +20,21 @@ actix-web = { version = "4.20.0", default-features = false, features = [
     "compat",
     "ws",
 ] }
-jiff = { version = "1.0.3", default-features = false, features = ["std", "serde"] }
+jiff = { version = "1.1.1", default-features = false, features = ["std", "serde"] }
 clap = { version = "4.6.10", features = ["derive", "env"] }
 futures-util = "0.3.34"
-ipnet = "2.12.2"
+ipnet = "2.12.3"
 lru = "0.19.2"
 rayon = "1.12.0"
 regex = "1.13.2"
 reqwest = { version = "0.13.5", features = ["json", "stream"] }
-serde = "1.0.229"
-serde_json = "1.0.154"
-sha2 = "0.11.2"
+serde = "1.0.230"
+serde_json = "1.0.157"
+sha2 = "0.11.3"
 subtle = "2.6.1"
-tokio = { version = "1.54.1", features = ["full"] }
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = [
+tokio = { version = "1.54.2", features = ["full"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = [
     "env-filter",
     "json",
     "serde",
@@ -53,18 +53,18 @@ cedar-policy = "=4.15.0"
 [dev-dependencies]
 futures = "0.3.34"
 actix-rt = "2.16.0"
-actix-http = "3.22.1"
+actix-http = "3.23.0"
 base64 = "0.23.1"
 ed25519-dalek = { version = "3.0.0", features = ["pem", "pkcs8"] }
-rstest = "0.29.0"
+rstest = "0.29.1"
 tempfile = "3.27.0"
-gungraun = "0.20.0"
+gungraun = "0.20.1"
 treetop-core = { version = "=0.4.0", features = ["bench-internal"] }
 
 [build-dependencies]
 cargo_metadata = "0.23.1"
-serde_json = "1.0.154"
-vergen = { version = "10.0.4", features = [
+serde_json = "1.0.157"
+vergen = { version = "10.1.0", features = [
     "emit_and_set",
     "build",
     "cargo",
@@ -72,7 +72,7 @@ vergen = { version = "10.0.4", features = [
     "rustc",
     "si",
 ] }
-vergen-gitcl = { version = "10.0.4", features = [
+vergen-gitcl = { version = "10.1.0", features = [
     "emit_and_set",
     "build",
     "cargo",
