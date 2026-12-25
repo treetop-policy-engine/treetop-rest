@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Count unsolicited HTTP 304 responses as failed bundle refreshes. Serve
   HTTP 200 with the complete archive for unconditional requests.
 
+### Changed
+
+- Refresh server, build and benchmark dependencies, both lockfiles and the
+  pinned tool installer. Keep Core 0.5.0, Bundle 0.6.0 and Cedar 4.15.0 together.
+
 ## [0.5.0] - 2026-12-16
 
 ### Security
