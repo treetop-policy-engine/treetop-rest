@@ -5,6 +5,7 @@ use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
+use subtle::ConstantTimeEq;
 use tracing::debug;
 use treetop_core::PolicyVersion;
 use url::form_urlencoded;
@@ -127,10 +128,13 @@ fn check_upload_auth(
         return Err(ServiceError::UploadTokenNotSet);
     };
 
-    if req
-        .headers()
-        .get("X-Upload-Token")
-        .is_none_or(|h| h.to_str().unwrap_or("") != expected_token)
+    let mut values = req.headers().get_all("X-Upload-Token");
+    let Some(provided) = values.next() else {
+        return Err(ServiceError::InvalidUploadToken);
+    };
+    if values.next().is_some()
+        || expected_token.is_empty()
+        || !bool::from(provided.as_bytes().ct_eq(expected_token.as_bytes()))
     {
         return Err(ServiceError::InvalidUploadToken);
     }
@@ -189,7 +193,7 @@ impl Modify for AdmissionSecurity {
             UPLOAD_TOKEN_SECURITY_SCHEME,
             SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::with_description(
                 "X-Upload-Token",
-                "Token printed at startup when uploads are enabled",
+                "Send exactly one header with the upload token printed at startup when uploads are enabled",
             ))),
         );
         components.add_security_scheme(

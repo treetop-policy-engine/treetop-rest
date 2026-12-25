@@ -36,7 +36,7 @@ The server supports the following environment variables:
 - `TREETOP_PAR_THRESHOLD`: Batch size threshold to enable parallel evaluation (default: auto based on CPU)
 - `TREETOP_ALLOW_UPLOAD`: Whether to allow manually uploading policies to the server. If set to `true`,
   you can upload policies via `POST` to the `/api/v1/policies` endpoint with the content type `text/plain`.
-  You will need to provide the upload token in the header `X-Upload-Token`. This token is printed in the
+  Send exactly one `X-Upload-Token` header with the upload token. This token is printed in the
   logs at the `warn` level when the server starts. (default: `false`)
 - `TREETOP_POLICY_URL`: An optional URL for fetching the policy file (in Cedar format) (default: `None`).
 - `TREETOP_POLICY_UPDATE_FREQUENCY`: The frequency (in seconds) at which to update the policy file from the

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Breaking change.** Uploads reject repeated `X-Upload-Token` headers
+  even when the values agree. Configure the client or proxy to send exactly
+  one header. The server compares the value in constant time for equal lengths.
+- Count unsolicited HTTP 304 responses as failed bundle refreshes. Serve
+  HTTP 200 with the complete archive for unconditional requests.
+
 ## [0.5.0] - 2026-12-16
 
 ### Security

@@ -2170,7 +2170,7 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-Upload-Token",
-        "description": "Token printed at startup when uploads are enabled"
+        "description": "Send exactly one header with the upload token printed at startup when uploads are enabled"
       }
     }
   },

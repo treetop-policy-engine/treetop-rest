@@ -1,5 +1,15 @@
 # Migration guide
 
+## Unreleased upload and refresh checks
+
+Send a single `X-Upload-Token` header on policy, schema and bundle uploads.
+If a proxy supplies it, replace any incoming value before forwarding.
+Duplicate headers now return HTTP 403. Bearer admission is unchanged.
+
+Bundle servers must return HTTP 200 with a complete archive unless a
+request includes a matching cache validator. An unsolicited 304 now counts
+as a fetch failure and leaves readiness and the active bundle unchanged.
+
 ## REST 0.5.0 with Bundle 0.6.0 and Core 0.5.0
 
 Rebuild format 2 archives using Bundle CLI 0.6.0 with Cedar 4.15.0. Re-sign

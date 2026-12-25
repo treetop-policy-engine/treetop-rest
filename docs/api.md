@@ -28,7 +28,7 @@ to retrieve the original fetch location.
   receives `403 Forbidden`. When both controls are configured, the ACL is evaluated first and both controls must pass.
 - `/livez`, `/readyz`, `/openapi.json`, and `/swagger-ui/**` are public.
 - Uploads to `/api/v1/policies`, `/api/v1/schema`, and `/api/v1/bundle` additionally require
-  `TREETOP_ALLOW_UPLOAD=true` and the
+  `TREETOP_ALLOW_UPLOAD=true` and exactly one
   `X-Upload-Token: <token>` header matching the server-generated upload token. When Bearer admission is enabled, uploads
   require both credentials.
 - Send Bearer credentials only over HTTPS outside loopback. Access tokens are static operator-provided credentials;

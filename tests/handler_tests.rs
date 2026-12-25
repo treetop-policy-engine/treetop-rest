@@ -651,6 +651,45 @@ async fn test_upload_policies_not_allowed() {
     assert!(!resp.status().is_success());
 }
 
+#[rstest]
+#[case("expected-token", "other")]
+#[case("other", "expected-token")]
+#[case("expected-token", "expected-token")]
+#[actix_web::test]
+async fn duplicate_upload_tokens_are_rejected(#[case] first: &str, #[case] second: &str) {
+    let store = create_test_store();
+    {
+        let mut guard = store.write().unwrap();
+        guard.allow_upload = true;
+        guard.upload_token = Some("expected-token".into());
+    }
+    let app = test::init_service(
+        App::new()
+            .app_data(web::Data::new(store))
+            .app_data(web::Data::new(treetop_rest::config::BundleRuntimeConfig {
+                signature_policy: treetop_bundle::SignaturePolicy::AllowUnsigned,
+                trust_store: Arc::new(treetop_bundle::TrustStore::new()),
+                max_request_bytes: 1024,
+                max_compressed_bytes: 1024,
+                max_uncompressed_bytes: 1024,
+            }))
+            .configure(handlers::init),
+    )
+    .await;
+
+    for uri in ["/api/v1/policies", "/api/v1/schema", "/api/v1/bundle"] {
+        let req = test::TestRequest::post()
+            .uri(uri)
+            .append_header(("X-Upload-Token", first))
+            .append_header(("x-upload-token", second))
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), StatusCode::FORBIDDEN, "{uri}");
+        let body: serde_json::Value = test::read_body_json(resp).await;
+        assert_eq!(body["code"], "invalid_upload_token");
+    }
+}
+
 #[actix_web::test]
 async fn test_upload_authentication_precedes_body_parsing() {
     let store = create_test_store();
