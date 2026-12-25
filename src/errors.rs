@@ -13,6 +13,8 @@ use crate::state::PolicyStore;
 
 #[derive(Debug)]
 pub enum ServiceError {
+    /// A configured remote source has not completed its first validated load.
+    SourcesNotReady,
     LockPoison(String),
     InvalidIp,
     InvalidJsonPayload(String),
@@ -51,6 +53,7 @@ struct ErrorDetails {
 impl Display for ServiceError {
     fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
         match self {
+            ServiceError::SourcesNotReady => write!(f, "Authorization sources are not ready"),
             ServiceError::LockPoison(msg) => write!(f, "Internal server error: {msg}"),
             ServiceError::InvalidIp => write!(f, "Invalid IP address"),
             ServiceError::InvalidJsonPayload(msg) => write!(f, "Invalid JSON payload: {msg}"),
@@ -89,6 +92,7 @@ impl Display for ServiceError {
 impl ResponseError for ServiceError {
     fn status_code(&self) -> StatusCode {
         match self {
+            ServiceError::SourcesNotReady => StatusCode::SERVICE_UNAVAILABLE,
             ServiceError::LockPoison(_)
             | ServiceError::EvaluationError(_)
             | ServiceError::ListPoliciesError(_) => StatusCode::INTERNAL_SERVER_ERROR,
@@ -124,6 +128,7 @@ impl ResponseError for ServiceError {
 impl ServiceError {
     fn code(&self) -> &'static str {
         match self {
+            ServiceError::SourcesNotReady => "sources_not_ready",
             ServiceError::LockPoison(_) => "lock_poisoned",
             ServiceError::InvalidIp => "invalid_ip",
             ServiceError::InvalidJsonPayload(_) => "invalid_json_payload",

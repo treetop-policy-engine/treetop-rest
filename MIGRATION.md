@@ -1,6 +1,13 @@
 # Migration guide
 
-## Unreleased upload and refresh checks
+## Unreleased authorization and upload checks
+
+Route traffic only after `/readyz` returns HTTP 200. Both authorization
+detail levels now return HTTP 503 with code `sources_not_ready` before
+every configured source has been validated and applied. Refuse access on
+503 and retry once ready. Update exhaustive Rust matches for
+`ServiceError::SourcesNotReady`. Instances without remote sources keep
+their existing behavior. Later failed refreshes retain the last good state.
 
 Send a single `X-Upload-Token` header on policy, schema and bundle uploads.
 If a proxy supplies it, replace any incoming value before forwarding.

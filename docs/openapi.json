@@ -96,6 +96,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "Waiting for the first valid load of every configured remote source",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [

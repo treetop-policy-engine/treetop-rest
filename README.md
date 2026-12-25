@@ -20,6 +20,10 @@ are no longer updated.
 
 ## Security upgrade
 
+Wait for `/readyz` before routing authorization traffic. Until all configured
+remote sources have loaded successfully, `POST /api/v1/authorize` returns
+HTTP 503 with code `sources_not_ready`. Refuse access on this response.
+
 Rebuild format 2 archives using Bundle CLI 0.6.0, then re-sign before upgrading.
 Core 0.5.0 rejects authorization when Cedar would allow despite a policy
 evaluation error. Treat a failed batch item as a refusal to authorize, even on

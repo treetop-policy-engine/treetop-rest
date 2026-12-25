@@ -643,6 +643,7 @@ pub struct AuthorizeQuery {
         ),
         responses(
             (status = 200, description = "Authorize performed successfully", body = AuthorizeResponseVariant),
+            (status = 503, description = "Waiting for the first valid load of every configured remote source", body = ErrorResponse),
             (status = 400, description = "Bad request", body = ErrorResponse),
             (status = 500, description = "Internal server error", body = ErrorResponse)
         ),
@@ -663,11 +664,12 @@ pub async fn authorize(
             runtime_cfg.max_batch_size
         )));
     }
-    http_req
-        .extensions_mut()
-        .insert(metrics::AcceptedAuthorizationBatch::new(req.requests.len()));
-
+    // Check initial loads under the same lock as session capture. An active
+    // policy set alone does not prove that labels and schema are available.
     let store = store.read()?;
+    if !store.configured_sources_loaded() {
+        return Err(ServiceError::SourcesNotReady);
+    }
     let engine_snapshot = store.engine.session();
     let version = engine_snapshot.version();
     let strict_schema = store.schema_validation_mode == SchemaValidationMode::Strict;
@@ -675,6 +677,10 @@ pub async fn authorize(
 
     // Release the lock before parallel processing
     drop(store);
+
+    http_req
+        .extensions_mut()
+        .insert(metrics::AcceptedAuthorizationBatch::new(req.requests.len()));
 
     let detail_level = DetailLevel::from_query(query.detail.as_deref());
 
@@ -1176,4 +1182,106 @@ fn accepts_prometheus_protobuf(req: &HttpRequest) -> bool {
 
             enabled && prometheus_metric_family && delimited
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::{PolicyStore, RemoteSourceKind};
+    use actix_web::{App, http::StatusCode, test};
+    use rstest::rstest;
+    use std::sync::RwLock;
+    use treetop_core::{Action, AttrValue, Principal, Request, Resource, User};
+
+    #[rstest]
+    #[case(RemoteSourceKind::Policies)]
+    #[case(RemoteSourceKind::Labels)]
+    #[case(RemoteSourceKind::Schema)]
+    #[case(RemoteSourceKind::Bundle)]
+    #[actix_web::test]
+    async fn authorization_waits_for_each_configured_source(#[case] source: RemoteSourceKind) {
+        let mut store = PolicyStore::new().unwrap();
+        store.configure_remote_source(source, "https://example.com/data".parse().unwrap(), 60);
+        store
+            .set_dsl("permit(principal, action, resource);", None, None)
+            .unwrap();
+        let store = Arc::new(RwLock::new(store));
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(store))
+                .app_data(web::Data::new(ParallelConfig::new(1, 1, None)))
+                .configure(init),
+        )
+        .await;
+        for detail in ["brief", "full"] {
+            let req = test::TestRequest::post()
+                .uri(&format!("/api/v1/authorize?detail={detail}"))
+                .set_json(authorization_request())
+                .to_request();
+            let resp = test::call_service(&app, req).await;
+            assert_eq!(resp.status(), StatusCode::SERVICE_UNAVAILABLE);
+            let body: serde_json::Value = test::read_body_json(resp).await;
+            assert_eq!(body["code"], "sources_not_ready");
+            assert!(body.get("results").is_none());
+        }
+    }
+
+    fn authorization_request() -> AuthorizeRequest {
+        AuthorizeRequest::new().add_request(Request {
+            principal: Principal::User(User::new("alice", None, None).unwrap()),
+            action: Action::new("view", None).unwrap(),
+            resource: Resource::new("Host", "web.example.com")
+                .unwrap()
+                .with_attr("name", AttrValue::String("web.example.com".to_owned())),
+        })
+    }
+
+    #[actix_web::test]
+    async fn authorization_uses_confirmed_labels_even_after_a_failed_refresh() {
+        let mut store = PolicyStore::new().unwrap();
+        store.configure_remote_source(
+            RemoteSourceKind::Labels,
+            "https://example.com/labels".parse().unwrap(),
+            60,
+        );
+        store
+            .set_dsl(
+                r#"permit(principal, action, resource);
+            forbid(principal, action, resource) when { resource has nameLabels };"#,
+                None,
+                None,
+            )
+            .unwrap();
+        let store = Arc::new(RwLock::new(store));
+        let app = test::init_service(
+            App::new()
+                .app_data(web::Data::new(store.clone()))
+                .app_data(web::Data::new(ParallelConfig::new(1, 1, None)))
+                .configure(init),
+        )
+        .await;
+        let request = || {
+            test::TestRequest::post()
+                .uri("/api/v1/authorize")
+                .set_json(authorization_request())
+                .to_request()
+        };
+        let before = test::call_service(&app, request()).await;
+        assert_eq!(before.status(), StatusCode::SERVICE_UNAVAILABLE);
+        let version = {
+            let mut store = store.write().unwrap();
+            store
+                .set_labels(include_str!("../testdata/labels.json"), None, None)
+                .unwrap();
+            store.mark_remote_source_loaded(RemoteSourceKind::Labels);
+            let version = store.engine.session().version();
+            assert!(store.set_labels("invalid", None, None).is_err());
+            version
+        };
+        let after = test::call_service(&app, request()).await;
+        assert_eq!(after.status(), StatusCode::OK);
+        let body: serde_json::Value = test::read_body_json(after).await;
+        assert_eq!(body["version"], serde_json::to_value(version).unwrap());
+        assert_eq!(body["results"][0]["result"]["decision"], "Deny");
+    }
 }

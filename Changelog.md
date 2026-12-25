@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- **Breaking change.** Authorization returns HTTP 503 with code
+  `sources_not_ready` until each configured remote source has completed a
+  validated load. Previously a request could receive a decision from an
+  incomplete configuration. Wait for `/readyz` and refuse access on 503.
+  Handle `ServiceError::SourcesNotReady` in exhaustive Rust matches.
 - **Breaking change.** Uploads reject repeated `X-Upload-Token` headers
   even when the values agree. Configure the client or proxy to send exactly
   one header. The server compares the value in constant time for equal lengths.

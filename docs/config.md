@@ -15,6 +15,11 @@ configuration documentation and release lifecycle.
 
 The server uses **command-line flags** and **environment variables**. There is **no server config file**.
 
+When remote URLs are configured, authorization is unavailable until every
+configured source has been validated and applied at least once. Route traffic
+after `/readyz` succeeds. Treat HTTP 503 (`sources_not_ready`) as a refusal
+to authorize. Later refresh failures retain the last good state.
+
 ### Server option precedence
 
 1. Command-line flags
