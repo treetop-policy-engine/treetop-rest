@@ -111,7 +111,9 @@ impl BundleFetcher {
         let response = request.send().await.inspect_err(|_| {
             metrics::record_bundle_failure(BundleFailureReason::Fetch);
         })?;
-        if response.status() == StatusCode::NOT_MODIFIED {
+        if response.status() == StatusCode::NOT_MODIFIED
+            && (self.etag.is_some() || self.last_modified.is_some())
+        {
             debug!(message = "bundle not modified");
             return Ok(());
         }
@@ -393,6 +395,29 @@ role = "ordinary"
         .unwrap();
 
         assert!(error.to_string().contains("greater than zero"));
+    }
+
+    #[actix_web::test]
+    async fn unsolicited_not_modified_is_a_failed_fetch() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let url = format!("http://{}/bundle", listener.local_addr().unwrap())
+            .parse()
+            .unwrap();
+        let server = HttpServer::new(|| {
+            App::new().default_service(web::to(|| async { HttpResponse::NotModified().finish() }))
+        })
+        .workers(1)
+        .listen(listener)
+        .unwrap()
+        .run();
+        let handle = server.handle();
+        actix_web::rt::spawn(server);
+        let store = Arc::new(RwLock::new(PolicyStore::new().unwrap()));
+        let mut fetcher = fetcher(store.clone(), url, ArchiveLimits::default());
+        let result = fetcher.check_and_update().await;
+        handle.stop(false).await;
+        assert!(result.unwrap_err().to_string().contains("304"));
+        assert!(!store.read().unwrap().configured_sources_loaded());
     }
 
     #[actix_web::test]

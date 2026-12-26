@@ -20,6 +20,10 @@ are no longer updated.
 
 ## Security upgrade
 
+Wait for `/readyz` before routing authorization traffic. Until all configured
+remote sources have loaded successfully, `POST /api/v1/authorize` returns
+HTTP 503 with code `sources_not_ready`. Refuse access on this response.
+
 Rebuild format 2 archives using Bundle CLI 0.6.0, then re-sign before upgrading.
 Core 0.5.0 rejects authorization when Cedar would allow despite a policy
 evaluation error. Treat a failed batch item as a refusal to authorize, even on
@@ -36,7 +40,7 @@ The server supports the following environment variables:
 - `TREETOP_PAR_THRESHOLD`: Batch size threshold to enable parallel evaluation (default: auto based on CPU)
 - `TREETOP_ALLOW_UPLOAD`: Whether to allow manually uploading policies to the server. If set to `true`,
   you can upload policies via `POST` to the `/api/v1/policies` endpoint with the content type `text/plain`.
-  You will need to provide the upload token in the header `X-Upload-Token`. This token is printed in the
+  Send exactly one `X-Upload-Token` header with the upload token. This token is printed in the
   logs at the `warn` level when the server starts. (default: `false`)
 - `TREETOP_POLICY_URL`: An optional URL for fetching the policy file (in Cedar format) (default: `None`).
 - `TREETOP_POLICY_UPDATE_FREQUENCY`: The frequency (in seconds) at which to update the policy file from the

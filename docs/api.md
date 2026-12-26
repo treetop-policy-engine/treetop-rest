@@ -28,7 +28,7 @@ to retrieve the original fetch location.
   receives `403 Forbidden`. When both controls are configured, the ACL is evaluated first and both controls must pass.
 - `/livez`, `/readyz`, `/openapi.json`, and `/swagger-ui/**` are public.
 - Uploads to `/api/v1/policies`, `/api/v1/schema`, and `/api/v1/bundle` additionally require
-  `TREETOP_ALLOW_UPLOAD=true` and the
+  `TREETOP_ALLOW_UPLOAD=true` and exactly one
   `X-Upload-Token: <token>` header matching the server-generated upload token. When Bearer admission is enabled, uploads
   require both credentials.
 - Send Bearer credentials only over HTTPS outside loopback. Access tokens are static operator-provided credentials;
@@ -107,7 +107,7 @@ Requests that do not match a registered route use `path="unmatched"`. This bound
 on the request counter for compatibility but is deliberately absent from the duration histogram.
 
 `authorization_batch_size` records one observation after a `POST /api/v1/authorize` request has passed admission,
-payload and JSON extraction, and the configured maximum-batch check and has produced a response. Its `_sum` is the
+payload and JSON extraction, the batch limit and initial source readiness checks. Its `_sum` is the
 number of accepted authorization checks and its `_count` is the number of accepted HTTP batches. The fixed classic
 boundaries are `0`, `1`, `4`, `8`, `32`, `128`, and `512`, plus `+Inf`.
 
@@ -544,6 +544,11 @@ curl -X POST http://localhost:9999/api/v1/bundle \
   - `matches[].reasons`: Why each policy matched (for example `PrincipalEq`, `ActionEq`, `ResourceIs`).
 
 ### POST /api/v1/authorize (Unified Authorization Endpoint)
+
+Before every configured remote source has completed its first valid load,
+both detail levels return HTTP 503 with code `sources_not_ready` and no
+decisions. Refuse access and retry after `/readyz` succeeds. A failed
+refresh after initialization keeps the last good configuration in service.
 
 - Purpose: evaluate one or more authorization requests with optional client-provided identifiers.
 - Query parameters:

@@ -193,6 +193,11 @@ and status metadata as operationally sensitive even when they contain no private
 `/livez` reports only process and HTTP-worker liveness. `/readyz` checks local store access and whether every configured
 remote source has completed its first validated load; it makes no network call.
 
+Authorization checks initial loads when capturing the engine session. Without
+a confirmed first load of every configured source, a valid authorization
+request receives HTTP 503 (`sources_not_ready`) without any decisions.
+Refuse access on this response. A local upload cannot satisfy a pending remote load.
+
 Once initialized, the server deliberately stays ready and serves last-known-good content after a remote failure. Alert
 on `bundle_reload_failures_total`, schema validation failures, fetch-loop errors, and unexpected bundle or content
 identities. Use readiness for traffic routing, not as the only content-freshness monitor.
