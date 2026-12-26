@@ -1,6 +1,6 @@
 # Migration guide
 
-## Unreleased authorization and upload checks
+## REST 0.6.0 authorization and upload checks
 
 Route traffic only after `/readyz` returns HTTP 200. Both authorization
 detail levels now return HTTP 503 with code `sources_not_ready` before
@@ -16,6 +16,10 @@ Duplicate headers now return HTTP 403. Bearer admission is unchanged.
 Bundle servers must return HTTP 200 with a complete archive unless a
 request includes a matching cache validator. An unsolicited 304 now counts
 as a fetch failure and leaves readiness and the active bundle unchanged.
+
+Keep compatible REST 0.5.0 archives. Bundle CLI 0.6.0, Core 0.5.0 and
+Cedar 4.15.0 remain the required generator versions. For earlier archives,
+follow the rebuild and signing steps below.
 
 ## REST 0.5.0 with Bundle 0.6.0 and Core 0.5.0
 

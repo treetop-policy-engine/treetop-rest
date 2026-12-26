@@ -328,7 +328,7 @@ Example response:
 
 ```json
 {
-  "version": "0.5.0",
+  "version": "0.6.0",
   "core": {
     "version": "0.5.0",
     "cedar": "4.15.0"
