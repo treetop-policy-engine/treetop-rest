@@ -595,7 +595,7 @@ async fn test_metrics_has_histogram_buckets() {
 }
 
 #[actix_web::test]
-async fn test_http_metrics_include_client_ip_label() {
+async fn test_http_metrics_omit_client_ips_after_admission() {
     let store = create_test_store();
     // Resolve the forwarded client once in access control and share it with tracing.
     let registry = get_metrics_registry();
@@ -619,7 +619,6 @@ async fn test_http_metrics_include_client_ip_label() {
     let resp = test::call_service(&app, req).await;
     assert!(resp.status().is_success());
 
-    // Fetch metrics and verify the client_ip label is present with our value
     let req = test::TestRequest::get()
         .uri("/metrics")
         .peer_addr("127.0.0.1:1234".parse().unwrap())
@@ -629,15 +628,43 @@ async fn test_http_metrics_include_client_ip_label() {
     let body = test::read_body(resp).await;
     let body_str = std::str::from_utf8(&body).unwrap();
 
-    let has_client_ip = body_str.lines().any(|line| {
-        line.starts_with("http_requests_total")
-            && line.contains("client_ip=\"203.0.113.10\"")
-            && !line.starts_with('#')
-    });
     assert!(
-        has_client_ip,
-        "HTTP metrics should include client_ip label with the forwarded IP: {body_str}"
+        body_str
+            .lines()
+            .any(|line| line.starts_with("http_requests_total{")
+                && line.contains("path=\"/api/v1/version\""))
     );
+    assert!(!body_str.contains("client_ip="));
+    assert!(!body_str.contains("203.0.113.10"));
+}
+
+#[actix_web::test]
+async fn test_http_metrics_group_extension_methods_on_public_routes() {
+    let app = test::init_service(create_test_app_with_metrics(create_test_store())).await;
+    for method in [b"CUSTOM-A", b"CUSTOM-B"] {
+        let req = test::TestRequest::default()
+            .method(actix_web::http::Method::from_bytes(method).unwrap())
+            .uri("/livez")
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+        assert_eq!(resp.status(), StatusCode::METHOD_NOT_ALLOWED);
+    }
+    let req = test::TestRequest::get().uri("/metrics").to_request();
+    let body = test::call_and_read_body(&app, req).await;
+    let text = std::str::from_utf8(&body).unwrap();
+    assert!(!text.contains("CUSTOM-"));
+    for metric in [
+        "http_requests_total{",
+        "http_request_duration_seconds_count{",
+    ] {
+        let mut matching = text.lines().filter(|line| {
+            line.starts_with(metric)
+                && line.contains("method=\"OTHER\"")
+                && line.contains("path=\"/livez\"")
+        });
+        assert!(matching.next().unwrap().ends_with(" 2"));
+        assert!(matching.next().is_none());
+    }
 }
 
 #[actix_web::test]

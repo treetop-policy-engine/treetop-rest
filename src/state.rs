@@ -539,8 +539,8 @@ impl PolicyStore {
 
         match self.validate_policies_with_schema(dsl, &schema) {
             Ok(()) => Ok((Some(schema), RequestContextStatus::schema_backed())),
-            Err(e) if self.schema_validation_mode == SchemaValidationMode::Permissive => {
-                warn!(message = "Policy/schema mismatch in permissive mode", error = %e);
+            Err(_) if self.schema_validation_mode == SchemaValidationMode::Permissive => {
+                warn!(message = "Policy/schema mismatch in permissive mode");
                 metrics::record_schema_validation_failure("policy_schema_mismatch");
                 Ok((None, RequestContextStatus::schema_incompatible()))
             }

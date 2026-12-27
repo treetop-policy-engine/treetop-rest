@@ -79,12 +79,11 @@ numbers when the underlying parser reports them.
   `application/vnd.google.protobuf`, `proto=io.prometheus.client.MetricFamily`, and `encoding=delimited`.
 - This operational endpoint is subject to the configured client allowlist and Bearer-token controls.
 
-The server exposes classic and native representations of its latency histograms. The metric sample names and label keys
-used before this migration are retained:
+The server exposes classic and native representations of its latency histograms.
 
 | Metric | Labels | Meaning |
 | --- | --- | --- |
-| `http_requests_total` | `method`, `path`, `status_code`, `client_ip` | Completed HTTP requests. |
+| `http_requests_total` | `method`, `path`, `status_code` | Completed HTTP requests. |
 | `http_request_duration_seconds` | `method`, `path`, `status_code` | Server-side HTTP handling time. |
 | `authorization_batch_size` | none | Authorization checks per completed, accepted authorization request. |
 | `authorization_request_duration_seconds` | `batch_size_class` | Server-side authorization-request latency by bounded batch-size class. |
@@ -103,8 +102,9 @@ used before this migration are retained:
 | `treetop_build_info` | `app_version`, `core_version`, `cedar_version` | Build identity gauge fixed at 1. |
 
 HTTP `path` uses the registered route template, such as `/api/v1/policies/{user}`, rather than the raw user value.
-Requests that do not match a registered route use `path="unmatched"`. This bounds path cardinality. `client_ip` remains
-on the request counter for compatibility but is deliberately absent from the duration histogram.
+Requests that do not match a registered route use `path="unmatched"`. Both HTTP metrics omit client addresses.
+The `method` label preserves GET, HEAD, POST, PUT, DELETE, CONNECT, OPTIONS, TRACE and PATCH. All other values
+share `OTHER`, including on public routes.
 
 `authorization_batch_size` records one observation after a `POST /api/v1/authorize` request has passed admission,
 payload and JSON extraction, the batch limit and initial source readiness checks. Its `_sum` is the
@@ -120,8 +120,11 @@ error remains included.
 
 The action label is the Cedar entity UID without representation quotes, for example `Action::view`. Treat the action
 vocabulary as a controlled, bounded set. Percent, quote, backslash, and control characters inside unusual action IDs
-use uppercase percent encoding to keep text and protobuf labels identical and collision-safe. Dynamic per-request action
-IDs would create high-cardinality metrics.
+use uppercase percent encoding to keep text and protobuf labels identical and collision-safe. Each process retains the first
+256 distinct action UIDs that fit in 256 UTF-8 bytes each, measured in Cedar display form including quotes.
+Longer UIDs and subsequent new actions share `action="__other__"` across counters and histograms. Existing
+entries remain until restart, including across policy reloads. Different instances may retain different actions.
+Aggregate across all labels for accurate totals.
 
 #### Policy phase semantics
 
@@ -286,8 +289,8 @@ histogram_quantile(
 
 #### Migration notes
 
-- Metric sample names and label keys are unchanged. Existing exact queries for old classic boundaries continue to use
-  the same time series.
+- Remove `client_ip` filters and groupings from `http_requests_total`. Include `OTHER` and `__other__`
+  in fleet totals. See the [migration guide](../MIGRATION.md) for a rolling upgrade query.
 - `/metrics` text changes from Prometheus 0.0.4 to OpenMetrics 1.0 and ends with `# EOF`. Counter `TYPE` metadata uses
   the OpenMetrics family name without `_total`; counter sample names still end in `_total`.
 - Action label values change from Cedar's quoted display form, such as `Action::\"view\"`, to `Action::view`.

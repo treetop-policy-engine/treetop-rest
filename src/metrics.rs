@@ -33,16 +33,8 @@ pub const PROMETHEUS_PROTOBUF_CONTENT_TYPE: &str =
     "application/vnd.google.protobuf; proto=io.prometheus.client.MetricFamily; encoding=delimited";
 
 #[derive(Debug, Clone, Hash, PartialEq, Eq, EncodeLabelSet)]
-struct HttpRequestLabels {
-    method: String,
-    path: String,
-    status_code: u16,
-    client_ip: String,
-}
-
-#[derive(Debug, Clone, Hash, PartialEq, Eq, EncodeLabelSet)]
-struct HttpDurationLabels {
-    method: String,
+struct HttpLabels {
+    method: &'static str,
     path: String,
     status_code: u16,
 }
@@ -296,8 +288,8 @@ fn encode_metric_label_component(encoded: &mut String, value: &str) {
 }
 
 pub struct HttpMetrics {
-    requests_total: Family<HttpRequestLabels, Counter>,
-    request_duration_seconds: DurationFamily<HttpDurationLabels>,
+    requests_total: Family<HttpLabels, Counter>,
+    request_duration_seconds: DurationFamily<HttpLabels>,
 }
 
 impl HttpMetrics {
@@ -323,29 +315,34 @@ impl HttpMetrics {
         }
     }
 
+    /// Record a request using a registered route template or `unmatched`.
+    /// Never pass a raw URI here. Extension methods share a single label.
     pub fn observe(
         &self,
         method: &str,
-        path: &str,
+        route_template: impl Into<String>,
         status_code: u16,
-        client_ip: Option<&str>,
         duration_secs: f64,
     ) {
-        self.requests_total
-            .get_or_create_owned(&HttpRequestLabels {
-                method: method.to_owned(),
-                path: path.to_owned(),
-                status_code,
-                client_ip: client_ip.unwrap_or("").to_owned(),
-            })
-            .inc();
-
+        let labels = HttpLabels {
+            method: match method {
+                "GET" => "GET",
+                "HEAD" => "HEAD",
+                "POST" => "POST",
+                "PUT" => "PUT",
+                "DELETE" => "DELETE",
+                "CONNECT" => "CONNECT",
+                "OPTIONS" => "OPTIONS",
+                "TRACE" => "TRACE",
+                "PATCH" => "PATCH",
+                _ => "OTHER",
+            },
+            path: route_template.into(),
+            status_code,
+        };
+        self.requests_total.get_or_create_owned(&labels).inc();
         self.request_duration_seconds
-            .get_or_create_owned(&HttpDurationLabels {
-                method: method.to_owned(),
-                path: path.to_owned(),
-                status_code,
-            })
+            .get_or_create_owned(&labels)
             .observe(duration_secs);
     }
 }
@@ -551,6 +548,13 @@ pub fn record_bundle_failure(reason: BundleFailureReason) {
     }
 }
 
+// A family retains every label set for its lifetime. Bound both the number
+// of action UIDs and the bytes in each cache key before parsing or allocating.
+const MAX_ACTION_LABELS: usize = 256;
+const MAX_ACTION_UID_BYTES: usize = 256;
+
+/// Records per-action timings and decisions, grouping excess or oversized
+/// action UIDs under `__other__` without changing authorization.
 pub struct PrometheusMetricsSink {
     evals_total: Family<ActionLabels, Counter>,
     evals_allowed: Family<ActionLabels, Counter>,
@@ -559,6 +563,7 @@ pub struct PrometheusMetricsSink {
     eval_phase_duration_seconds: DurationFamily<EvaluationPhaseLabels>,
     reloads_total: Counter,
     action_metrics: RwLock<HashMap<String, Arc<ActionMetrics>>>,
+    other_action: Arc<ActionMetrics>,
 }
 
 impl PrometheusMetricsSink {
@@ -611,28 +616,42 @@ impl PrometheusMetricsSink {
             eval_phase_duration_seconds,
             reloads_total,
             action_metrics: RwLock::new(HashMap::new()),
+            other_action: Arc::new(ActionMetrics::new("__other__".to_owned())),
         }
     }
 
     fn action_metrics(&self, action_id: &str) -> Arc<ActionMetrics> {
-        // The Core action ID is stable for a bounded action vocabulary. Cache by
-        // that raw value so steady-state observations do not need to reparse a
-        // Cedar EntityUid merely to find their canonical Prometheus label.
-        if let Some(metrics) = self
-            .action_metrics
-            .read()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .get(action_id)
+        if action_id.len() > MAX_ACTION_UID_BYTES {
+            return Arc::clone(&self.other_action);
+        }
         {
-            return Arc::clone(metrics);
+            let cached = self
+                .action_metrics
+                .read()
+                .unwrap_or_else(|e| e.into_inner());
+            if let Some(metrics) = cached.get(action_id) {
+                return Arc::clone(metrics);
+            }
+            if cached.len() >= MAX_ACTION_LABELS {
+                return Arc::clone(&self.other_action);
+            }
         }
 
+        // Prepare outside the write lock. A concurrent observer may have
+        // inserted this ID or reserved the final slot in the meantime.
         let metrics = Arc::new(ActionMetrics::new(metric_action_id(action_id)));
         let mut cached = self
             .action_metrics
             .write()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        Arc::clone(cached.entry(action_id.to_owned()).or_insert(metrics))
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some(existing) = cached.get(action_id) {
+            return Arc::clone(existing);
+        }
+        if cached.len() >= MAX_ACTION_LABELS {
+            return Arc::clone(&self.other_action);
+        }
+        cached.insert(action_id.to_owned(), Arc::clone(&metrics));
+        metrics
     }
 
     fn observe_phase(&self, metric: &EvaluationPhaseMetric, duration_ms: f64) {
@@ -945,6 +964,78 @@ mod tests {
                 "missing phase {phase} in:\n{text}"
             );
         }
+    }
+
+    #[test]
+    fn action_metrics_bound_unique_ids_across_concurrent_observers() {
+        let mut registry = Registry::default();
+        let sink = PrometheusMetricsSink::new(&mut registry);
+        let first = sink.action_metrics(r#"Action::"view""#);
+        std::thread::scope(|scope| {
+            for worker in 0..4 {
+                let sink = &sink;
+                scope.spawn(move || {
+                    for i in 0..80 {
+                        sink.action_metrics(&format!(r#"Action::"{worker}-{i}""#));
+                    }
+                });
+            }
+        });
+        assert_eq!(sink.action_metrics.read().unwrap().len(), 256);
+        assert!(Arc::ptr_eq(
+            &first,
+            &sink.action_metrics(r#"Action::"view""#)
+        ));
+        let overflow = sink.action_metrics(r#"Action::"unseen""#);
+        assert_eq!(overflow.labels.action, "__other__");
+        for i in 0..4 {
+            let mut stats = evaluation_stats();
+            stats.action_id = format!(r#"Action::"after-{i}""#);
+            stats.allowed = i % 2 == 0;
+            sink.on_evaluation(&stats);
+            sink.on_evaluation_phases(
+                &stats,
+                &EvaluationPhases {
+                    apply_labels_ms: 0.01,
+                    construct_entities_ms: 0.02,
+                    resolve_groups_ms: 0.03,
+                    authorize_ms: 0.04,
+                    total_ms: 0.15,
+                },
+            );
+        }
+        let text = String::from_utf8(encode_registry_text(&registry).unwrap()).unwrap();
+        assert!(text.contains(r#"policy_evals_total{action="__other__"} 4"#));
+        assert!(text.contains(r#"policy_evals_allowed_total{action="__other__"} 2"#));
+        assert!(text.contains(r#"policy_evals_denied_total{action="__other__"} 2"#));
+        assert!(!text.contains("after-"));
+        let families = prometheus_protobuf::encode(&registry).unwrap();
+        let phases = families
+            .iter()
+            .find(|f| f.name == "policy_eval_phase_duration_seconds")
+            .unwrap();
+        assert_eq!(phases.metric.len(), 5);
+        for metric in &phases.metric {
+            assert!(
+                metric
+                    .label
+                    .iter()
+                    .any(|l| l.name == "action" && l.value == "__other__")
+            );
+            assert_eq!(metric.histogram.as_ref().unwrap().sample_count, 4);
+        }
+    }
+
+    #[test]
+    fn action_metrics_limit_uid_bytes_before_caching() {
+        let mut registry = Registry::default();
+        let sink = PrometheusMetricsSink::new(&mut registry);
+        let at_limit = format!(r#"Action::"{}""#, "é".repeat(123));
+        assert_eq!(at_limit.len(), 256);
+        assert_ne!(sink.action_metrics(&at_limit).labels.action, "__other__");
+        let oversized = format!(r#"Action::"{}""#, "é".repeat(124));
+        assert_eq!(sink.action_metrics(&oversized).labels.action, "__other__");
+        assert_eq!(sink.action_metrics.read().unwrap().len(), 1);
     }
 
     #[test]

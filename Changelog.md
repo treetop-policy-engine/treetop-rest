@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Breaking change.** Limit persistent metric series driven by request data.
+  Remove `client_ip` from `http_requests_total` and the IP argument from
+  `HttpMetrics::observe`. Group extension methods under `OTHER` and excess
+  or oversized action UIDs under `__other__`. Update filters, groupings and
+  alert totals as described in [the migration guide](MIGRATION.md).
+- Omit raw paths from request logs, use route templates on completion and
+  avoid logging identities in policy listing and schema mismatch diagnostics.
+
+### Changed
+
+- Share HTTP labels between counters and histograms and avoid cloning the
+  request URI or formatting IPs when info logging is off.
+- Refresh compatible Rust dependency locks and pin rust-pr-bench 1.5.1
+  and install-action 2.91.10.
+
 ## [0.6.0] - 2026-12-26
 
 ### Security

@@ -47,7 +47,7 @@ additional upload credential.
 The public probes return only `ok` or `not ready`, and the public documentation surfaces describe the API. Restrict
 them at the ingress if even this availability or interface information is sensitive.
 
-Remote source URLs appear in metadata and operational logs. Do not put passwords, tokens, or other secrets in URL
+Remote source paths appear in metadata. Do not put passwords, tokens, or other secrets in URL
 userinfo or query strings. Use HTTPS and a trusted, access-controlled origin. The server has no separate configuration
 for remote-request authentication headers.
 
@@ -177,16 +177,17 @@ rate limiting and connection limits.
 ## Information exposure and logs
 
 Protected API responses can include full policy, schema, and label content as well as source URLs, hashes, bundle IDs,
-and signing key IDs. `/metrics` includes operational data such as action names and a compatibility counter labeled with
-client IP. Configure admission and restrict observability consumers accordingly.
+and signing key IDs. `/metrics` exposes action names but omits client addresses. HTTP metrics retain route templates
+and a fixed vocabulary of methods. Action metrics keep up to 256 distinct UIDs of at most 256 bytes each. The rest
+share `__other__`. This limits memory retained across requests. The first callers can still occupy those slots,
+so use a controlled action vocabulary and configure admission, request limits and ingress rate limits.
 
-Normal request logs include the method, raw path, resolved or peer client IP, generated request ID, and a caller-supplied
-or generated correlation ID. Request bodies, Bearer tokens, and private signing keys are not logged. Do not place
-secrets in URL paths or correlation IDs. The generated upload token is the deliberate startup-log exception described
-above.
+Request logs can include the method, resolved or peer client IP, generated request ID and caller-supplied or
+generated correlation ID. The completion event uses the registered route template or `unmatched`. Keep secrets
+out of paths and correlation IDs. Protect access to logs, especially the generated upload token described above.
 
-Remote fetch logs include source URLs, and bundle events can include bundle IDs, hashes, and signing key IDs. Treat logs
-and status metadata as operationally sensitive even when they contain no private key material.
+Bundle events can include bundle IDs, hashes and signing key IDs. Restrict access to logs, metrics and status
+metadata even when they contain no private key material.
 
 ## Probes and stale-state monitoring
 

@@ -352,16 +352,17 @@ where
         );
 
         let method = req.method().clone();
-        let uri = req.uri().clone();
         let client_ip = req
             .extensions()
             .get::<ResolvedClientIp>()
             .map(|resolved| resolved.0)
             .or_else(|| req.peer_addr().map(|address| address.ip()));
-        let client_ip_s = client_ip.map(|ip| ip.to_string());
+        let client_ip_s = client_ip
+            .filter(|_| tracing::enabled!(Level::INFO))
+            .map(|ip| ip.to_string());
 
         let start_time = Instant::now();
-        info!(request_id = %request_id, correlation_id = %correlation_id, message = "Request start", method = method.as_str(), path = uri.path(), client_ip = client_ip_s.as_deref());
+        info!(request_id = %request_id, correlation_id = %correlation_id, message = "Request start", method = method.as_str(), client_ip = client_ip_s.as_deref());
 
         let fut = self.service.call(req);
 
@@ -370,15 +371,12 @@ where
                 let mut res = fut.await?;
 
                 let elapsed_time = start_time.elapsed();
-                info!(message = "Request end", request_id = %request_id, correlation_id = %correlation_id, method = method.as_str(), path = uri.path(), client_ip = client_ip_s.as_deref(), run_time = ?elapsed_time, status_code = ?res.status());
-                // Record HTTP metrics
-                let status_code = res.status().as_u16();
-                let metrics_path = res.request().match_pattern();
+                let route = res.request().match_pattern().unwrap_or_else(|| "unmatched".to_owned());
+                info!(message = "Request end", request_id = %request_id, correlation_id = %correlation_id, method = method.as_str(), path = %route, client_ip = client_ip_s.as_deref(), run_time = ?elapsed_time, status_code = ?res.status());
                 metrics::http_metrics().observe(
                     method.as_str(),
-                    metrics_path.as_deref().unwrap_or("unmatched"),
-                    status_code,
-                    client_ip_s.as_deref(),
+                    route,
+                    res.status().as_u16(),
                     elapsed_time.as_secs_f64(),
                 );
                 if let Some(batch) = res
