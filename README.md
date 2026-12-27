@@ -208,6 +208,10 @@ protobuf to ingest adaptive native histograms. Latency is available at four dist
 - label, entity, group, Cedar authorization, and residual Core phases in
   `policy_eval_phase_duration_seconds`.
 
+HTTP metrics omit client addresses and group extension methods under `OTHER`. Each process retains at most
+256 named action UIDs and groups excess or oversized UIDs under `__other__`. Update dashboards using the
+[migration guide](MIGRATION.md).
+
 The classic layout includes boundaries from 10 microseconds through 10 seconds, while native histograms adapt across
 workload distributions. See the [metrics API reference](docs/api.md#get-metrics) for labels, bucket and series cost,
 Prometheus scrape configuration, PromQL examples, and migration notes.

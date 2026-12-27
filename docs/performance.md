@@ -311,7 +311,7 @@ characterizes the existing metric surface without adding benchmark-only producti
 
 Output defaults to `performance-results/policy-scale/`. Each point has an anonymous JSON report, compact Markdown
 summary, exact OpenMetrics scrape, whole-process `/usr/bin/time -v` resources, and test log. The JSON excludes host and
-user names, paths, policy text, and request bodies. The `.prom` file includes the loopback client-IP label, so review
+user names, paths, policy text, and request bodies. The `.prom` file includes action labels, so review
 all artifacts before sharing them.
 
 | Variable | Default | Meaning |

@@ -1,5 +1,26 @@
 # Migration guide
 
+## Unreleased metric limits
+
+Remove `client_ip` selectors and groupings from `http_requests_total`. To combine old and new counters
+during rollout, use the following query for the request rate by the remaining dimensions.
+
+```promql
+sum without (client_ip) (rate(http_requests_total[5m]))
+```
+
+For per-client investigation use access-controlled logs. The request start event omits the path and the
+completion event records the route template or `unmatched`. Join events by request ID.
+
+Include `method="OTHER"` for extension methods and `action="__other__"` for overflow in dashboards and alerts.
+Each process names the first 256 distinct actions whose full Cedar UIDs fit in 256 UTF-8 bytes. There is no
+eviction before restart. Individual names cannot be recovered from the overflow series. Keep the vocabulary
+small and stable if you require per-action latency or decision counts.
+
+Rust callers must drop the IP argument and call
+`HttpMetrics::observe(method, route_template, status_code, duration_secs)` with a registered template or
+`unmatched`. Authorization responses and client-IP admission checks are unchanged.
+
 ## REST 0.6.0 authorization and upload checks
 
 Route traffic only after `/readyz` returns HTTP 200. Both authorization

@@ -1185,7 +1185,7 @@ async fn characterize_shared_policy_scale() {
 
     let report = ScaleReport {
         schema_version: 1,
-        privacy_notice: "JSON excludes hostname, username, filesystem paths, Git branch, policy contents, and request bodies. The companion OpenMetrics file is an exact loopback scrape and includes client_ip=127.0.0.1; review all artifacts before sharing.",
+        privacy_notice: "JSON excludes hostname, username, filesystem paths, Git branch, policy contents, and request bodies. The companion OpenMetrics file is an exact loopback scrape and includes action labels; review all artifacts before sharing.",
         environment: anonymous_environment(parallel),
         corpus: CorpusMetadata {
             version: CORPUS_VERSION,

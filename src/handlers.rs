@@ -1062,7 +1062,11 @@ pub async fn list_policies(
     // Use namespace and groups from query parameters
     let (groups, namespaces, format) = parse_query_params(&req);
 
-    debug!(message = "Listing policies for user", entity = %entity_id, namespaces = ?namespaces, groups = ?groups);
+    debug!(
+        message = "Listing policies for user",
+        namespace_count = namespaces.len(),
+        group_count = groups.len()
+    );
 
     // Check format query parameter
     if should_return_raw_format(format.as_deref()) {
