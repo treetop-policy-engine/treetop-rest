@@ -1,6 +1,6 @@
 # Migration guide
 
-## Unreleased metric limits
+## REST 0.7.0 metric limits
 
 Remove `client_ip` selectors and groupings from `http_requests_total`. To combine old and new counters
 during rollout, use the following query for the request rate by the remaining dimensions.
